@@ -25,22 +25,24 @@
       {% endif %}
     {% endwith %}
 
-    <h1>Subscribe to continue</h1>
+    <h1>Subscribe to add more</h1>
 
     {% if session.get('is_admin') %}
       <p>
-        {{ org_name }} doesn't have an active plan right now, so the site is paused for everyone here.
-        Pick a plan to pick up right where you left off - nothing about your roster, stats, or video changes.
+        {{ org_name }} doesn't have an active plan right now, so uploading new stats or video is paused.
+        Everything already on the site - your roster, stats, and videos - is still right where you left it.
+        Pick a plan below to start adding to it again.
       </p>
       <a class="btn" href="{{ url_for('billing') }}" style="display:inline-block; margin-top:10px; color:#ffffff; text-decoration:none; font-weight:700;">View Plans</a>
     {% else %}
       <p>
-        {{ org_name }}'s plan isn't active right now, so the site is paused until an admin renews it.
-        Nothing about your data has changed - check back once your admin has subscribed.
+        {{ org_name }}'s plan isn't active right now, so uploading new stats or video is paused until an admin renews it.
+        Everything already on the site is still here - check back once your admin has subscribed to add more.
       </p>
     {% endif %}
 
-    <form method="POST" action="{{ url_for('logout') }}" style="margin-top:24px;"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <a class="btn secondary" href="{{ url_for('index') }}" style="display:inline-block; margin-top:10px; padding:8px 18px; font-size:0.85rem; text-decoration:none;">Back to Dashboard</a>
+    <form method="POST" action="{{ url_for('logout') }}" style="margin-top:14px;"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="btn secondary" style="padding:8px 18px; font-size:0.85rem;">Log Out</button>
     </form>
   </div>

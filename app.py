@@ -860,11 +860,15 @@ ORG_EXEMPT_ENDPOINTS = {
     "platform_admins_page", "platform_admin_add", "platform_admin_resend_invite", "platform_admin_delete",
 }
 
-# Reachable even from behind the billing paywall (see require_login) - an
-# org that's locked out still needs a way to actually subscribe and a way
-# to sign out, or the lockout would be a dead end with no way to fix it.
-BILLING_WALL_EXEMPT_ENDPOINTS = {
-    "subscribe_wall", "billing", "billing_checkout", "billing_portal", "logout", "account",
+# What actually stops working once an org is past the billing paywall (no
+# active plan, no live trial, not exempt): adding new stats/video/data.
+# Everything else - viewing the roster, players, leaderboard, videos,
+# calendar, reports, comments, team/user management - keeps working, so an
+# unpaid org never loses access to what it already built, only the ability
+# to add more of it. See require_login() below for where this is enforced.
+BILLING_WALL_BLOCKED_ENDPOINTS = {
+    "upload_csv", "upload_trackman", "upload_video",
+    "presign_video_upload", "finalize_video_upload",
 }
 
 
@@ -2340,16 +2344,17 @@ def require_login():
         flash("Please sign in.", "error")
         return redirect(url_for("login", org_slug=org_slug, next=request.path))
 
-    # Billing paywall: an org created after billing went live, with no
-    # active plan and no hand-granted trial, can't get past this. Every org
-    # that already existed before billing_exempt was introduced was
-    # grandfathered in automatically (see the migration) and is unaffected.
-    # A platform admin using "Enter Site" always gets through, regardless -
-    # they need to be able to reach any org to support it.
+    # Billing paywall: an org with no active plan and no hand-granted trial
+    # (and not exempt) only loses the ability to add new stuff - upload a
+    # CSV/Trackman import or a new video. Viewing the roster, players,
+    # leaderboard, existing videos, calendar, reports, etc. all keep working
+    # regardless, so an unpaid org never loses access to what it already
+    # built. A platform admin using "Enter Site" always gets through,
+    # regardless - they need to be able to reach any org to support it.
     if (
         getattr(g, "org", None) is not None
         and not session.get("platform_admin_id")
-        and request.endpoint not in BILLING_WALL_EXEMPT_ENDPOINTS
+        and request.endpoint in BILLING_WALL_BLOCKED_ENDPOINTS
         and not org_has_billing_access(g.org)
     ):
         return redirect(url_for("subscribe_wall", org_slug=g.org["slug"]))
@@ -2919,11 +2924,13 @@ def update_org_branding():
 
 @app.route("/<org_slug>/subscribe")
 def subscribe_wall():
-    """Where an org lands once the billing paywall kicks in (see the check
-    in require_login()) - no active plan, no live trial, not exempt.
-    Reachable by anyone signed in to the org, admin or not, so a regular
-    member understands why they're stuck; only an admin gets a way to
-    actually fix it, same as the rest of billing."""
+    """Where an org lands if it tries to upload something new (a CSV or
+    Trackman import, a video) once the billing paywall kicks in (see the
+    check in require_login()) - no active plan, no live trial, not exempt.
+    Everything already in the account stays viewable; this only blocks
+    adding more. Reachable by anyone signed in to the org, admin or not, so
+    a regular member understands why they're stuck; only an admin gets a
+    way to actually fix it, same as the rest of billing."""
     return render_template("subscribe_wall.html")
 
 

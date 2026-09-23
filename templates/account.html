@@ -51,7 +51,13 @@
     {% set trial_left = g.org | trial_days_left %}
     {% if trial_left is not none %}
       <p class="hint" style="font-size:0.9rem; background:#ecfdf5; border-left:3px solid #10b981; padding:10px 14px; border-radius:6px;">
-        You're on a free trial - {{ trial_left }} day{{ 's' if trial_left != 1 }} left. No charge until you choose a plan below.
+        You're on a free trial - {{ trial_left }} day{{ 's' if trial_left != 1 }} left, full access, nothing to set up.
+        You won't need to pick a plan until the trial ends.
+      </p>
+    {% endif %}
+    {% if g.org['billing_exempt'] %}
+      <p class="hint" style="font-size:0.9rem; background:#ecfdf5; border-left:3px solid #10b981; padding:10px 14px; border-radius:6px;">
+        Your account has full access with nothing to pay - no plan needed.
       </p>
     {% endif %}
 
@@ -60,6 +66,8 @@
         Billing isn't turned on for {{ platform_name }} yet - no plan has been configured, so every
         feature here is free to use in the meantime. Ask your platform admin if you have questions.
       </p>
+    {% elif g.org['billing_exempt'] or trial_left is not none %}
+      {# Exempt or actively trialing: nothing to pay yet, so no plan picker here. #}
     {% elif g.org['plan'] and g.org['subscription_status'] in ('active', 'trialing', 'past_due') %}
       {% set plan = plans.get(g.org['plan'], {}) %}
       <p class="hint" style="font-size:0.9rem;">
