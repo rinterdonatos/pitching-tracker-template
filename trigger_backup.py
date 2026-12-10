@@ -31,7 +31,13 @@ def main():
     req = urllib.request.Request(
         BACKUP_URL,
         method="POST",
-        headers={"X-Backup-Token": BACKUP_TOKEN},
+        headers={
+            "X-Backup-Token": BACKUP_TOKEN,
+            # Cloudflare (in front of moundhq.com) rejects urllib's default
+            # "Python-urllib/x.y" with a 403 "error code: 1010" before the
+            # request ever reaches the app, so identify ourselves instead.
+            "User-Agent": "mound-hq-backup/1.0",
+        },
     )
     try:
         with urllib.request.urlopen(req, timeout=120) as resp:
